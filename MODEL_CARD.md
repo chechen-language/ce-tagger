@@ -1,6 +1,7 @@
 ---
 language:
   - ce
+license: mit
 library_name: ce-tagger
 pipeline_tag: token-classification
 tags:
