@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ce-tagger"
+version = "0.1.0"
+description = "Find the words of a Chechen text that are not Chechen: Russian speech and loans the dictionaries do not attest"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Chechen Language", email = "chechen-language@proton.me"},
+]
+keywords = ["Chechen", "language identification", "code-switching", "corpus cleaning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.optional-dependencies]
+ai = ["google-genai>=2.29,<4", "httpx>=0.28.1,<1", "pydantic>=2,<3"]
+
+[project.scripts]
+ce-tagger = "ce_tagger._cli:main"
+
+[project.urls]
+Homepage = "https://github.com/chechen-language/ce-tagger"
+Repository = "https://github.com/chechen-language/ce-tagger"
+Issues = "https://github.com/chechen-language/ce-tagger/issues"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs", "/LICENSE", "/README.md", "/MODEL_CARD.md", "/CHANGELOG.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ce_tagger"]
+
+[tool.hatch.envs.default]
+dependencies = ["pytest>=7.0"]
+
+[tool.hatch.envs.default.scripts]
+test = "pytest"
+
+[tool.hatch.envs.ai]
+features = ["ai"]
+dependencies = ["pytest>=7.0"]
+
+[tool.hatch.envs.ai.scripts]
+test = "pytest"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: explicit opt-in tests that send words to a configured Gemini endpoint"]
+filterwarnings = ["ignore::DeprecationWarning:google.genai.*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

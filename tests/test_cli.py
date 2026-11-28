@@ -1,0 +1,120 @@
+"""The command line, in process; the endpoint is a loopback server."""
+
+import csv
+import gzip
+import json
+
+import pytest
+from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_LOAN
+
+from ce_tagger._cli import main
+
+TEXT = f"{RUSSIAN_SPEECH}\n{WITH_LOAN}\nМашенаш некъа йистехьо {UNKNOWN_RU} гӏоьртина севцира.\n" \
+       f"Шайн эшарца, шайн {UNKNOWN_CE} гӏовгӏанца дӏакхечира уьш.\n"
+
+
+def rows(path):
+    with open(path, encoding="utf-8", newline="") as source:
+        return list(csv.DictReader(source, delimiter="\t"))
+
+
+@pytest.fixture
+def text_file(tmp_path):
+    path = tmp_path / "input.txt"
+    path.write_text(TEXT, encoding="utf-8")
+    return path
+
+
+def test_local_run_writes_cleaned_text_and_lists(text_file, tmp_path, capsys):
+    out, marked, review, unknown = (tmp_path / n for n in ("clean.txt", "marked.tsv", "review.tsv", "unknown.tsv"))
+    assert main([str(text_file), "-o", str(out), "--marked", str(marked), "--review", str(review),
+                 "--unknown", str(unknown)]) == 0
+    cleaned = out.read_text(encoding="utf-8")
+    assert len(cleaned) == len(TEXT) and "райцентре" not in cleaned and CHECHEN in cleaned
+    listed = rows(marked)
+    assert {"товарищ", "делать", "райцентре"} <= {r["word"] for r in listed}
+    assert all(r["decided_by"] == "model" and r["kind"] in ("ru", "other") for r in listed)
+    loan = next(r for r in listed if r["word"] == "райцентре")
+    assert "[[райцентре]]" in loan["context"] and TEXT[int(loan["offset"]):].startswith("райцентре")
+    assert {r["word"] for r in rows(unknown)} == {UNKNOWN_RU, UNKNOWN_CE}
+    assert f"[[{UNKNOWN_RU}]]" in rows(unknown)[0]["example_1"] + rows(unknown)[1]["example_1"]
+    report = capsys.readouterr()
+    assert report.out == "" and "marked as not Chechen" in report.err
+    assert "2 words are in neither the dictionaries nor the training corpus" in report.err
+
+
+def test_corpus_json_keeps_its_structure(tmp_path):
+    source, out = tmp_path / "corpus.json.gz", tmp_path / "clean.json"
+    with gzip.open(source, "wt", encoding="utf-8") as output:
+        json.dump([{"id": 7, "text": WITH_LOAN}, {"id": 8, "text": CHECHEN}], output, ensure_ascii=False)
+    assert main([str(source), "-o", str(out)]) == 0
+    docs = json.loads(out.read_text(encoding="utf-8"))
+    assert [d["id"] for d in docs] == [7, 8] and "райцентре" not in docs[0]["text"] and docs[1]["text"] == CHECHEN
+
+
+@pytest.mark.parametrize("content", ['{"text": "x"}', '[{"body": "x"}]', "not json"])
+def test_bad_corpus_is_refused(tmp_path, content):
+    source = tmp_path / "corpus.json"
+    source.write_text(content, encoding="utf-8")
+    with pytest.raises(SystemExit, match="cannot read"):
+        main([str(source)])
+
+
+def test_ai_needs_key_and_model(text_file, monkeypatch):
+    with pytest.raises(SystemExit, match="GEMINI_API_KEY"):
+        main([str(text_file), "--ai"])
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    with pytest.raises(SystemExit, match="model name"):
+        main([str(text_file), "--ai"])
+    with pytest.raises(SystemExit, match="service root"):
+        main([str(text_file), "--ai", "--ai-model", "m", "--ai-base-url", "http://host/v1"])
+
+
+def test_ai_run_then_offline_rerun_from_the_answer_file(text_file, tmp_path, monkeypatch, capsys, http_stub):
+    pytest.importorskip("google.genai")
+    stub = http_stub()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-key")
+    monkeypatch.setenv("GEMINI_MODEL", "env-model")
+    monkeypatch.setenv("GEMINI_BASE_URL", stub.url)
+    marked = tmp_path / "marked.tsv"
+    assert main([str(text_file), "--ai", "--marked", str(marked)]) == 0
+    report = capsys.readouterr().err
+    assert "origin check: 2 words to ask" in report and "model env-model" in report
+    assert "origin check: 4 requests, 600 tokens" in report and "secret-key" not in report
+    posts = stub.posts()
+    assert len(posts) == 4 and all("/models/env-model:generateContent" in p["path"] for p in posts)
+    by_word = {r["word"]: r for r in rows(marked)}
+    assert by_word[UNKNOWN_RU]["decided_by"] == "ai" and UNKNOWN_CE not in by_word
+    answers = tmp_path / "ce-tagger-answers.jsonl"
+    assert len(answers.read_text(encoding="utf-8").splitlines()) == 6  # 2 words x 2 passes + initial form of one
+    # the same result without --ai, from the file alone
+    monkeypatch.delenv("GEMINI_API_KEY")
+    again = tmp_path / "again.tsv"
+    assert main([str(text_file), "--answers", str(answers), "--marked", str(again)]) == 0
+    assert rows(again) == rows(marked) and len(stub.posts()) == 4
+    assert "decided by the large model's answers: marked 1, cleared 1" in capsys.readouterr().err
+
+
+def test_ai_failure_exits_1_and_says_how_to_continue(text_file, tmp_path, monkeypatch, capsys, http_stub):
+    pytest.importorskip("google.genai")
+    stub = http_stub()
+    stub.replies.extend([None, (429, {"Retry-After": "7200"}, {"error": {"code": 429, "message": "q", "status": "R"}})])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    out = tmp_path / "clean.txt"
+    assert main([str(text_file), "--ai", "--ai-model", "m", "--ai-base-url", stub.url, "--ai-workers", "1",
+                 "-o", str(out)]) == 1
+    report = capsys.readouterr().err
+    assert "asks to wait 7200 s" in report and "run the same command to continue" in report
+    assert not out.exists()
+
+
+def test_rejected_key_stops_before_any_word_is_sent(text_file, tmp_path, monkeypatch, capsys, http_stub):
+    pytest.importorskip("google.genai")
+    stub = http_stub()
+    stub.replies.append((401, {}, {"error": {"code": 401, "message": "no", "status": "UNAUTHENTICATED"}}))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    assert main([str(text_file), "--ai", "--ai-model", "m", "--ai-base-url", stub.url]) == 1
+    assert "rejected the API key" in capsys.readouterr().err and stub.posts() == []

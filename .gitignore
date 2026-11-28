@@ -1,0 +1,17 @@
+# Python
+__pycache__
+.pytest_cache
+.ruff_cache
+*.pyc
+
+# Virtual environment
+venv
+.venv
+
+# Distribution
+dist
+build
+.eggs
+
+# Answers of an origin check run from this directory
+ce-tagger-answers.jsonl
