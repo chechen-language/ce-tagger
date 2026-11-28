@@ -206,15 +206,21 @@ def _ask(generate: Generate, question: str, items: Sequence[WordQuery], stop: th
     request = json.dumps({"words": [[n, item.word, list(item.examples)] for n, item in enumerate(items)]},
                          ensure_ascii=False)
     system = system_prompt(question)
-    for _ in range(REPLY_ATTEMPTS):
-        if stop.is_set():
-            raise _Stopped
-        rows = _parse(generate(system, request), items, question)
-        if rows is not None:
-            return rows
-    raise CheckResponseError(
-        f"The model did not answer every word of a request in the expected form ({REPLY_ATTEMPTS} attempts)."
-    )
+    try:
+        for _ in range(REPLY_ATTEMPTS):
+            if stop.is_set():
+                raise _Stopped
+            rows = _parse(generate(system, request), items, question)
+            if rows is not None:
+                return rows
+        raise CheckResponseError(
+            f"The model did not answer every word of a request in the expected form ({REPLY_ATTEMPTS} attempts)."
+        )
+    except _Stopped:
+        raise
+    except BaseException:
+        stop.set()  # set here, in the worker, so that it does not pick up the next request before the caller reacts
+        raise
 
 
 def _requests(queries: Sequence[WordQuery], store: AnswerStore, question: str) -> list[tuple[int, list[WordQuery]]]:
