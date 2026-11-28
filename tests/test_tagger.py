@@ -65,6 +65,8 @@ def test_russian_speech_is_marked_and_the_chechen_around_it_is_not(tagger):
     result = tagger.tag(RUSSIAN_SPEECH)
     assert marked(result) == ["товарищ", "начальник", "я", "не", "знаю", "что", "с", "ним", "делать"]
     assert {t.kind for t in result.marked} == {"ru"}
+    assert all(t.in_passage for t in result.marked) and not tagger.tag(WITH_LOAN).marked[0].in_passage
+    assert tagger.ru_reference("Начальник") > 100 and tagger.ru_reference("урканаш") == 0
     # "начальник", "я" and "с" are listed in the dictionaries: here the place decides, not the word
     assert [t.attested for t in result.marked if t.word in ("начальник", "я", "с")] == [2, 2, 2]
 

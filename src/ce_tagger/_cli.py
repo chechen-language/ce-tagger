@@ -1,4 +1,4 @@
-"""Command line: ce-tagger INPUT [-o FILE] [--marked FILE] [--review FILE] [--unknown FILE] [--ai ...]."""
+"""Command line: ce-tagger INPUT [-o FILE] [--marked FILE] [--words FILE] [--review FILE] [--unknown FILE] [--ai ...]."""
 
 import argparse
 import csv
@@ -17,6 +17,7 @@ from ce_tagger.errors import CheckAPIError, CheckError, MissingAIDependencyError
 _REVIEW_FROM = 0.2  # words above this probability and not marked go to the review list
 _DEFAULT_ANSWERS = "ce-tagger-answers.jsonl"
 _HEAD = ["doc", "offset", "word", "p_not_chechen", "kind", "decided_by", "in_dictionaries_0_1_2", "context"]
+_WORDS_HEAD = ["word", "kind", "single", "passage", "ru_reference", "example"]
 _DESCRIPTION = """Mark the words of a Chechen text that are not Chechen: Russian speech and loans the dictionaries
 do not attest. Runs locally. With --ai, words the model has no knowledge of are sent to a Gemini endpoint."""
 _EPILOG = """INPUT is a text file, or a .json / .json.gz corpus: a list of objects with a "text" field.
@@ -30,6 +31,9 @@ def _parser() -> argparse.ArgumentParser:
     out = ap.add_argument_group("output files (each option takes a file name and writes that file)")
     out.add_argument("-o", "--output", metavar="FILE", help="the cleaned text: marked words replaced by spaces")
     out.add_argument("--marked", metavar="FILE", help="the marked words: probability, kind, who decided, context")
+    out.add_argument("--words", metavar="FILE",
+                     help="every different marked word: how often it stands alone (single) or beside another "
+                          "marked word (passage), its count in the Russian reference, an example")
     out.add_argument("--review", metavar="FILE",
                      help=f"words kept, but the model was unsure ({_REVIEW_FROM} < P <= threshold)")
     out.add_argument("--unknown", metavar="FILE",
@@ -149,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
 
     marked, review = [], []
     words = {"ru": Counter(), "other": Counter()}
+    single, passage, example = Counter(), Counter(), {}
     n_tokens = by_ai = cleared = 0
     for number, (doc, result) in enumerate(zip(docs, results, strict=True)):
         n_tokens += len(result.tokens)
@@ -162,6 +167,11 @@ def main(argv: list[str] | None = None) -> int:
                 marked.append(row)
                 words[t.kind][t.word] += 1  # type: ignore[index]
                 by_ai += t.decided_by == "ai"
+                if t.in_passage:
+                    passage[t.word] += 1
+                else:
+                    single[t.word] += 1
+                    example.setdefault(t.word, row[-1])
             else:
                 review.append(row)
         doc["text"] = result.cleaned()
@@ -171,6 +181,10 @@ def main(argv: list[str] | None = None) -> int:
             output.write(json.dumps(docs, ensure_ascii=False) if is_corpus else docs[0]["text"])
     if args.marked:
         _write_tsv(args.marked, marked, _HEAD)
+    if args.words:
+        kind_of = {word: kind for kind in ("other", "ru") for word in words[kind]}
+        _write_tsv(args.words, [[w, kind_of[w], single[w], passage[w], tagger.ru_reference(w), example.get(w, "")]
+                                for w in sorted(kind_of, key=lambda w: (-single[w], -passage[w], w))], _WORDS_HEAD)
     if args.review:
         _write_tsv(args.review, review, _HEAD)
 
