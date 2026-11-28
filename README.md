@@ -51,12 +51,15 @@ pip install 'ce-tagger[ai]'      # with the optional origin check
 
 ```bash
 ce-tagger text.txt -o cleaned.txt --marked marked.tsv --review review.tsv --unknown unknown.tsv
+ce-tagger corpus.json.gz --words words.tsv
 ```
 
-`text.txt` is the input. The other four are output files, each optional:
+`text.txt` is the input. The others are output files, each optional:
 
 - `cleaned.txt` (`-o`): the text without the marked words.
 - `marked.tsv` (`--marked`): the words that were marked, to see what was removed.
+- `words.tsv` (`--words`): every different marked word with its counts, to find the foreign words people use
+  most inside Chechen sentences.
 - `review.tsv` (`--review`): words that were kept, but the model was unsure about. A short list for a native
   speaker.
 - `unknown.tsv` (`--unknown`): words found in neither the dictionaries nor the training data. This is what `--ai`
@@ -69,6 +72,10 @@ ones.
   `p_not_chechen`, `kind` (`ru` or `other`, marked words only), `decided_by` (`model` or `ai`),
   `in_dictionaries_0_1_2` (2: the word is in the dictionaries, 1: it is a form of a dictionary word, 0: neither)
   and `context`.
+- `words.tsv` is tab-separated, one row per different word, most frequent single word first: `word`, `kind`,
+  `single` (occurrences with no marked neighbour: a foreign word inside a Chechen sentence), `passage`
+  (occurrences beside another marked word: Russian text), `ru_reference` (count in the model's Russian reference
+  list; 0 for a Chechen formation such as `урканаш`) and `example` (a single occurrence in context).
 - In the cleaned text a removed word becomes spaces, so offsets stay valid.
 - The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
   keeps that structure.
@@ -87,8 +94,8 @@ results = tagger.tag_many(texts)        # several texts as one job
 ```
 
 Each `Token` has `start`, `end` (offsets in the text), `word` (normalised), `p` (probability that the word is not
-Chechen), `marked`, `kind`, `decided_by` (`model` or `ai`) and `attested` (2 listed in the dictionaries, 1 a form
-of a listed word, 0 no).
+Chechen), `marked`, `kind`, `decided_by` (`model` or `ai`), `attested` (2 listed in the dictionaries, 1 a form
+of a listed word, 0 no) and `in_passage` (a marked word next to another marked word).
 
 Speed: about 10 000 words per second on one core; the model loads in 1.5 s and takes about 340 MB of memory.
 

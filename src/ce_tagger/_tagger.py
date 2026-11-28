@@ -88,6 +88,10 @@ class Tagger:
         word = normalize_word(word)
         return self._scorer.dict.level(word) > 0 or self._scorer.seen(word)
 
+    def ru_reference(self, word: str) -> int:
+        """Count of the word in the model's Russian reference list; 0 when it is not there."""
+        return self._scorer.ru["counts"].get(normalize_word(word), 0)
+
     def _score(self, texts: list[str]) -> list[list[_Row]]:
         """Scores of the local model; asking twice about the same texts (list the unknown words, then tag) costs once."""
         if any(not isinstance(text, str) for text in texts):
@@ -184,5 +188,6 @@ class Tagger:
                 marked, kind, decided_by = True, verdict.verdict, "ai"
             elif verdict is not None and verdict.chechen:
                 marked, kind, decided_by = False, None, "ai"
-            tokens.append(Token(start, end, word, p, marked, kind, decided_by, self._scorer.dict.level(word)))  # type: ignore[arg-type]
+            attested = self._scorer.dict.level(word)
+            tokens.append(Token(start, end, word, p, marked, kind, decided_by, attested, inside))  # type: ignore[arg-type]
         return TagResult(text, tuple(tokens))

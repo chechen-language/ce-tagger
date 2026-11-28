@@ -20,7 +20,8 @@ class Token:
     probability that the word is not Chechen. ``kind`` is set for a marked word: "ru" (Russian speech, or a loan
     from or through Russian) or "other" (a loan from another language). ``attested`` tells whether the
     dictionaries know the word: 2 listed, 1 a form of a listed word, 0 no. ``decided_by`` is "ai" when the answer
-    of a large model replaced the local model's decision.
+    of a large model replaced the local model's decision. ``in_passage`` is true for a marked word that stands
+    next to another marked word: Russian text, not a single foreign word inside a Chechen sentence.
     """
 
     start: int
@@ -31,6 +32,7 @@ class Token:
     kind: Kind | None
     decided_by: DecidedBy
     attested: int
+    in_passage: bool
 
 
 @dataclass(frozen=True, slots=True)

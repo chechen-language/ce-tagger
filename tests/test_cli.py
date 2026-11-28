@@ -52,6 +52,25 @@ def test_corpus_json_keeps_its_structure(tmp_path):
     assert [d["id"] for d in docs] == [7, 8] and "райцентре" not in docs[0]["text"] and docs[1]["text"] == CHECHEN
 
 
+def test_words_counts_single_and_passage_occurrences(tmp_path):
+    source, out, marked = tmp_path / "input.txt", tmp_path / "words.tsv", tmp_path / "marked.tsv"
+    source.write_text(
+        f"Цо элира: «Товарищ начальник, я не знаю, что делать в райцентре». {WITH_LOAN}\n{WITH_LOAN}\n"
+        f"Машенаш некъа йистехьо {UNKNOWN_RU} гӏоьртина севцира.\n", encoding="utf-8")
+    assert main([str(source), "--words", str(out), "--marked", str(marked)]) == 0
+    listed = rows(out)
+    by_word = {r["word"]: r for r in listed}
+    assert len(by_word) == len(listed) == len({r["word"] for r in rows(marked)})
+    assert [int(r["single"]) for r in listed] == sorted((int(r["single"]) for r in listed), reverse=True)
+    loan = by_word["райцентре"]  # once inside the Russian reply, twice alone in a Chechen sentence
+    assert listed[0] == loan and (loan["kind"], loan["single"], loan["passage"]) == ("ru", "2", "1")
+    assert "уьш [[райцентре]]." in loan["example"] and int(loan["ru_reference"]) > 0
+    reply = by_word["начальник"]
+    assert (reply["single"], reply["passage"], reply["example"]) == ("0", "1", "") and int(reply["ru_reference"]) > 100
+    unknown = by_word[UNKNOWN_RU]
+    assert (unknown["single"], unknown["passage"], unknown["ru_reference"]) == ("1", "0", "0")
+
+
 @pytest.mark.parametrize("content", ['{"text": "x"}', '[{"body": "x"}]', "not json"])
 def test_bad_corpus_is_refused(tmp_path, content):
     source = tmp_path / "corpus.json"
