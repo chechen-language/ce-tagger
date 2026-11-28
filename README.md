@@ -43,16 +43,29 @@ pip install 'ce-tagger[ai]'      # with the optional origin check
 ## Quick start
 
 ```bash
-ce-tagger text.txt -o cleaned.txt --marked marked.tsv --review review.tsv
-ce-tagger corpus.json.gz -o cleaned.json.gz --marked marked.tsv
+ce-tagger text.txt -o cleaned.txt --marked marked.tsv --review review.tsv --unknown unknown.tsv
 ```
 
-- `-o` the text with every marked word replaced by spaces; offsets stay valid. A `.json` / `.json.gz` corpus (a list
-  of objects with a `text` field) keeps its structure.
-- `--marked` every marked word: probability, kind, who decided, whether the dictionaries know it, context.
-- `--review` words the model is unsure about (0.2 < P ≤ threshold), for a native speaker.
-- `--unknown` words the model has no knowledge of, with the examples an origin check would send.
-- `--threshold P` mark words above this probability. The model's own threshold is 0.3.
+`text.txt` is the input. The other four are output files, each optional:
+
+- `cleaned.txt` (`-o`): the text without the marked words.
+- `marked.tsv` (`--marked`): the words that were marked, to see what was removed.
+- `review.tsv` (`--review`): words that were kept, but the model was unsure about. A short list for a native
+  speaker.
+- `unknown.tsv` (`--unknown`): words found in neither the dictionaries nor the training data. This is what `--ai`
+  would ask about.
+
+Without them the command saves nothing and only prints a summary: how many words it marked and the most frequent
+ones.
+
+- `marked.tsv` and `review.tsv` are tab-separated, one row per place in the text: `doc`, `offset`, `word`,
+  `p_not_chechen`, `kind` (`ru` or `other`, marked words only), `decided_by` (`model` or `ai`),
+  `in_dictionaries_0_1_2` (2: the word is in the dictionaries, 1: it is a form of a dictionary word, 0: neither)
+  and `context`.
+- In the cleaned text a removed word becomes spaces, so offsets stay valid.
+- The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
+  keeps that structure.
+- `--threshold P` marks words above this probability. The model's own threshold is 0.3.
 
 ```python
 from ce_tagger import Tagger

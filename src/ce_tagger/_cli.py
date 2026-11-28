@@ -1,4 +1,4 @@
-"""Command line: ce-tagger INPUT [-o CLEANED] [--marked TSV] [--review TSV] [--ai ...]."""
+"""Command line: ce-tagger INPUT [-o FILE] [--marked FILE] [--review FILE] [--unknown FILE] [--ai ...]."""
 
 import argparse
 import csv
@@ -27,10 +27,13 @@ GEMINI_THINKING_LEVEL are used when the matching option is not given."""
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ce-tagger", description=_DESCRIPTION, epilog=_EPILOG)
     ap.add_argument("input", help="text file, .json/.json.gz corpus, or - for standard input")
-    ap.add_argument("-o", "--output", help="the text with every marked word replaced by spaces (same structure as INPUT)")
-    ap.add_argument("--marked", metavar="TSV", help="every marked word with probability, kind, who decided, context")
-    ap.add_argument("--review", metavar="TSV", help=f"words the model is unsure about ({_REVIEW_FROM} < P <= threshold)")
-    ap.add_argument("--unknown", metavar="TSV", help="words --ai would ask about, with the examples it would send")
+    out = ap.add_argument_group("output files (each option takes a file name and writes that file)")
+    out.add_argument("-o", "--output", metavar="FILE", help="the cleaned text: marked words replaced by spaces")
+    out.add_argument("--marked", metavar="FILE", help="the marked words: probability, kind, who decided, context")
+    out.add_argument("--review", metavar="FILE",
+                     help=f"words kept, but the model was unsure ({_REVIEW_FROM} < P <= threshold)")
+    out.add_argument("--unknown", metavar="FILE",
+                     help="words --ai would ask about, with the examples it would send")
     ap.add_argument("--model", metavar="FILE", help="model file (default: the bundled model)")
     ap.add_argument("--threshold", type=float, metavar="P", help="mark words with probability above P (default: the model's)")
     ap.add_argument("--answers", metavar="FILE",
