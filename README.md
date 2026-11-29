@@ -1,4 +1,11 @@
-# ce-tagger
+<h1 align="center">ce-tagger</h1>
+
+<p align="center">
+  <a href="https://github.com/chechen-language/ce-tagger/actions/workflows/tests.yml"><img src="https://github.com/chechen-language/ce-tagger/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://pypi.org/project/ce-tagger/"><img src="https://img.shields.io/pypi/v/ce-tagger.svg" alt="PyPI"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <a href="https://github.com/chechen-language/ce-tagger/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-34A853" alt="MIT License"></a>
+</p>
 
 `ce-tagger` finds the words of a Chechen text that are not Chechen: Russian speech, and loans that no dictionary
 attests. It is meant for cleaning a corpus before words are counted. It runs locally on the standard library, with
