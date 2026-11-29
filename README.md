@@ -102,7 +102,7 @@ ce-tagger corpus.json.gz --ai --ai-model MODEL_NAME -o cleaned.json.gz --marked 
 
 The check is off by default. Answers are kept in a file, so a second run sends nothing and gives the same result,
 and the file can be applied later without any network call. The check takes minutes instead of seconds, sends
-parts of your text to the provider and spends the quota of your key: see [docs/origin-check.md](docs/origin-check.md).
+parts of your text to the provider and spends the quota of your key: see [docs/origin-check.md](https://github.com/chechen-language/ce-tagger/blob/main/docs/origin-check.md).
 
 ## How well it works
 
@@ -118,7 +118,7 @@ it. "New word" means the word occurs nowhere in the training folds, which is the
 | Native word the dictionaries do not attest, new word, marked by mistake | 2.1% |
 | Kind right: `ru` / `other` | 97.3% / 83.4% |
 
-Full tables, the test on a held-out part of a book and the weak spots are in [MODEL_CARD.md](MODEL_CARD.md).
+Full tables, the test on a held-out part of a book and the weak spots are in [MODEL_CARD.md](https://github.com/chechen-language/ce-tagger/blob/main/MODEL_CARD.md).
 
 ## Limitations
 
@@ -147,4 +147,4 @@ Report bugs or ask questions in [GitHub Issues](https://github.com/chechen-langu
 The model file holds word counts from the training corpus, Russian word counts derived from the
 [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Russian), word forms from 12 dictionary
 titles, and about 85 000 weights. It holds no text. Sources and their terms are listed in
-[MODEL_CARD.md](MODEL_CARD.md).
+[MODEL_CARD.md](https://github.com/chechen-language/ce-tagger/blob/main/MODEL_CARD.md).
