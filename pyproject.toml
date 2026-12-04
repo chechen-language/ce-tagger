@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ce-tagger"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find the words of a Chechen text that are not Chechen: Russian speech and loans the dictionaries do not attest"
 readme = "README.md"
 requires-python = ">=3.10"
