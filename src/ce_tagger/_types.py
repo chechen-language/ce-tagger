@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 Kind = Literal["ru", "other"]
 DecidedBy = Literal["model", "ai"]
 Verdict = Literal["ru", "other", "ce", "name", "nonword", "depends"]
+KeptBy = Literal["other", "formations", "list"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,18 +52,27 @@ class TagResult:
 
     def cleaned(self, keep_other: bool = False, keep_formations: bool = False,
                 keep_words: Collection[str] = ()) -> str:
-        """The text with every marked word replaced by spaces; length and offsets stay the same.
+        """The text with every marked word replaced by spaces, except those `kept_by` keeps; offsets stay the same.
 
-        With `keep_other`, marked words of kind `other` stay: for a word list that wants `валлахӏ` but not Russian.
-        With `keep_formations`, Chechen formations on a Russian root (`бандиташ`) stay.
-        Every occurrence of a word in `keep_words` (normalised forms) stays, passages included.
+        ``keep_words`` holds normalised forms; their occurrences stay even inside a passage.
         """
         chars = list(self.text)
         for t in self.tokens:
-            if t.marked and not (keep_other and t.kind == "other") and not (keep_formations and t.formation) \
-                    and t.word not in keep_words:
+            if t.marked and not kept_by(t, keep_other, keep_formations, keep_words):
                 chars[t.start:t.end] = " " * (t.end - t.start)
         return "".join(chars)
+
+
+def kept_by(token: Token, keep_other: bool = False, keep_formations: bool = False,
+            keep_words: Collection[str] = ()) -> KeptBy | None:
+    """The keep option that leaves this marked word in the cleaned text ("other", "formations", "list"), or None."""
+    if not token.marked:
+        return None
+    if keep_other and token.kind == "other":
+        return "other"
+    if keep_formations and token.formation:
+        return "formations"
+    return "list" if token.word in keep_words else None
 
 
 @dataclass(frozen=True, slots=True)

@@ -12,12 +12,13 @@ from typing import Any
 
 from ce_tagger import AnswerStore, Tagger, __version__, normalize_word
 from ce_tagger._origin import WORDS_PER_REQUEST
+from ce_tagger._types import KeptBy, kept_by
 from ce_tagger.errors import CheckAPIError, CheckError, MissingAIDependencyError, ModelFileError
 
 _REVIEW_FROM = 0.2  # words above this probability and not marked go to the review list
 _DEFAULT_ANSWERS = "ce-tagger-answers.jsonl"
 _HEAD = ["doc", "offset", "word", "p_not_chechen", "kind", "decided_by", "in_dictionaries_0_1_2", "context"]
-_WORDS_HEAD = ["word", "kind", "single", "passage", "ru_reference", "example"]
+_WORDS_HEAD = ["word", "kind", "single", "passage", "ru_reference", "kept", "example"]
 _DESCRIPTION = """Mark the words of a Chechen text that are not Chechen: Russian speech and loans the dictionaries
 do not attest. Runs locally. With --ai, words the model has no knowledge of are sent to a Gemini endpoint."""
 _EPILOG = """INPUT is a text file, or a .json / .json.gz corpus: a list of objects with a "text" field.
@@ -170,7 +171,8 @@ def main(argv: list[str] | None = None) -> int:
 
     marked, review = [], []
     words = {"ru": Counter(), "other": Counter()}
-    single, passage, example = Counter(), Counter(), {}
+    single, passage, kept, example = Counter(), Counter(), Counter(), {}
+    kept_by_option: dict[KeptBy, Counter] = {"other": Counter(), "formations": Counter(), "list": Counter()}
     n_tokens = by_ai = cleared = 0
     for number, (doc, result) in enumerate(zip(docs, results, strict=True)):
         n_tokens += len(result.tokens)
@@ -184,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:
                 marked.append(row)
                 words[t.kind][t.word] += 1  # type: ignore[index]
                 by_ai += t.decided_by == "ai"
+                if option := kept_by(t, args.keep_other, args.keep_formations, keep_words):
+                    kept[t.word] += 1
+                    kept_by_option[option][t.word] += 1
                 if t.in_passage:
                     passage[t.word] += 1
                 else:
@@ -200,7 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         _write_tsv(args.marked, marked, _HEAD)
     if args.words:
         kind_of = {word: kind for kind in ("other", "ru") for word in words[kind]}
-        _write_tsv(args.words, [[w, kind_of[w], single[w], passage[w], tagger.ru_reference(w), example.get(w, "")]
+        _write_tsv(args.words, [[w, kind_of[w], single[w], passage[w], tagger.ru_reference(w), kept[w],
+                                 example.get(w, "")]
                                 for w in sorted(kind_of, key=lambda w: (-single[w], -passage[w], w))], _WORDS_HEAD)
     if args.review:
         _write_tsv(args.review, review, _HEAD)
@@ -224,6 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     for kind in ("ru", "other"):
         if words[kind]:
             _say(f"most frequent {kind}: " + ", ".join(f"{w} ({c})" for w, c in words[kind].most_common(20)))
+    in_use = {"other": args.keep_other, "formations": args.keep_formations, "list": args.keep_list}
+    used = [(f"--keep-{option}", counts) for option, counts in kept_by_option.items() if in_use[option]]
+    if used:
+        _say("kept in the cleaned text: " + ", ".join(
+            f"{flag} {len(counts)} word(s) ({sum(counts.values())} occurrence(s))" for flag, counts in used))
     unmatched = sorted(keep_words - words["ru"].keys() - words["other"].keys())
     if unmatched:
         _say("keep list entries that matched no marked word: " + ", ".join(unmatched))

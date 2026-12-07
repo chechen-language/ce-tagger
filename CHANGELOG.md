@@ -8,6 +8,8 @@
   Chechen formations on a Russian root (`бандиташ`).
 - `--keep-list FILE` and `TagResult.cleaned(keep_words=...)`: the cleaned text keeps every occurrence of listed words;
   the summary names entries that matched no marked word.
+- `words.tsv` has a `kept` column, the occurrences left in the cleaned text; the summary names how many words and
+  occurrences each keep option left in.
 
 ## 0.2.0 (2026-12-04)
 

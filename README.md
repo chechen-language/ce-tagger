@@ -75,7 +75,8 @@ ones.
 - `words.tsv` is tab-separated, one row per different word, most frequent single word first: `word`, `kind`,
   `single` (occurrences with no marked neighbour: a foreign word inside a Chechen sentence), `passage`
   (occurrences beside another marked word: Russian text), `ru_reference` (count in the model's Russian reference
-  list; 0 for a Chechen formation such as `урканаш`) and `example` (a single occurrence in context).
+  list; 0 for a Chechen formation such as `урканаш`), `kept` (occurrences left in the cleaned text by the keep
+  options; 0 by default) and `example` (a single occurrence in context).
 - In the cleaned text a removed word becomes spaces, so offsets stay valid.
 - `--keep-other` leaves marked words of kind `other` in the cleaned text and removes only kind `ru`. The lists
   are the same either way.

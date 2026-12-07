@@ -3,6 +3,7 @@
 import csv
 import gzip
 import json
+import re
 
 import pytest
 from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_FORMATION, WITH_FORMULA, WITH_LOAN
@@ -82,6 +83,31 @@ def test_keep_list_keeps_listed_words_and_reports_entries_that_matched_nothing(t
     assert "keep list entries that matched no marked word: маршрутка" in report
     with pytest.raises(SystemExit, match="cannot read"):
         main([str(source), "--keep-list", str(tmp_path / "missing.txt")])
+
+
+def test_words_kept_column_follows_the_keep_options(tmp_path, capsys):
+    source, keep = tmp_path / "input.txt", tmp_path / "keep.txt"
+    source.write_text(f"{WITH_FORMULA}\n{WITH_FORMATION}\n{WITH_LOAN}\n{RUSSIAN_SPEECH}\n", encoding="utf-8")
+    keep.write_text("начальник\n", encoding="utf-8")
+    default, kept = tmp_path / "default.tsv", tmp_path / "kept.tsv"
+    assert main([str(source), "--words", str(default)]) == 0
+    capsys.readouterr()
+    out = tmp_path / "clean.txt"
+    assert main([str(source), "-o", str(out), "--words", str(kept), "--keep-other", "--keep-formations",
+                 "--keep-list", str(keep)]) == 0
+    assert all(r["kept"] == "0" for r in rows(default))
+    assert [{**r, "kept": "0"} for r in rows(kept)] == rows(default)
+    by_word = {r["word"]: r for r in rows(kept)}
+    assert (by_word["бандиташ"]["kept"], by_word["начальник"]["kept"]) == ("1", "1")
+    assert (by_word["райцентре"]["kept"], by_word["товарищ"]["kept"]) == ("0", "0")
+    other = [r for r in rows(kept) if r["kind"] == "other"]
+    assert other and all(r["kept"] == str(int(r["single"]) + int(r["passage"])) for r in other)
+    cleaned = set(re.findall(r"\w+", out.read_text(encoding="utf-8").lower()))
+    assert all((r["word"] in cleaned) == (r["kept"] != "0") for r in rows(kept))
+    report = capsys.readouterr().err
+    n_other = sum(int(r["kept"]) for r in other)
+    assert (f"kept in the cleaned text: --keep-other {len(other)} word(s) ({n_other} occurrence(s)), "
+            "--keep-formations 1 word(s) (1 occurrence(s)), --keep-list 1 word(s) (1 occurrence(s))") in report
 
 
 def test_words_counts_single_and_passage_occurrences(tmp_path):

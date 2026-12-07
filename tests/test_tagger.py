@@ -9,6 +9,7 @@ import pytest
 from conftest import CHECHEN, RUSSIAN_SPEECH, WITH_FORMATION, WITH_FORMULA, WITH_LOAN
 
 from ce_tagger import Tagger, normalize_word
+from ce_tagger._types import kept_by
 from ce_tagger.errors import ModelFileError
 
 
@@ -75,6 +76,8 @@ def test_keep_words_stay_in_the_cleaned_text_passages_included(tagger):
     result = tagger.tag(f"{WITH_LOAN} {RUSSIAN_SPEECH}")
     kept = result.cleaned(keep_words={"райцентре", "начальник"})
     assert "райцентре" in kept and "начальник" in kept and "Товарищ" not in kept
+    chechen = next(t for t in result.tokens if not t.marked)
+    assert kept_by(chechen, keep_words={chechen.word}) is None
 
 
 def test_russian_speech_is_marked_and_the_chechen_around_it_is_not(tagger):
