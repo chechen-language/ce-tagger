@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-07)
 
 - `--keep-other` and `TagResult.cleaned(keep_other=True)`: the cleaned text keeps marked words of kind `other`
   (`валлахӏ`, `къурӏан`) and loses only Russian.

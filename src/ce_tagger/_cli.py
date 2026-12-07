@@ -1,4 +1,8 @@
-"""Command line: ce-tagger INPUT [-o FILE] [--marked FILE] [--words FILE] [--review FILE] [--unknown FILE] [--ai ...]."""
+"""Command line.
+
+ce-tagger INPUT [-o FILE] [--keep-other] [--keep-formations] [--keep-list FILE]
+          [--marked FILE] [--words FILE] [--review FILE] [--unknown FILE] [--ai ...]
+"""
 
 import argparse
 import csv

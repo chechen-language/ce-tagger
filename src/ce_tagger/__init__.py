@@ -9,7 +9,7 @@ from ce_tagger._origin import AnswerStore
 from ce_tagger._tagger import Tagger
 from ce_tagger._types import OriginChecker, OriginVerdict, TagResult, Token, WordQuery
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AnswerStore",

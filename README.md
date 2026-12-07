@@ -77,13 +77,8 @@ ones.
   (occurrences beside another marked word: Russian text), `ru_reference` (count in the model's Russian reference
   list; 0 for a Chechen formation such as `урканаш`), `kept` (occurrences left in the cleaned text by the keep
   options; 0 by default) and `example` (a single occurrence in context).
-- In the cleaned text a removed word becomes spaces, so offsets stay valid.
-- `--keep-other` leaves marked words of kind `other` in the cleaned text and removes only kind `ru`. The lists
-  are the same either way.
-- `--keep-formations` leaves Chechen formations on a Russian root (`бандиташ`: kind `ru`, used alone,
-  `ru_reference` 0) in the cleaned text. Russian passages and words identical to Russian still go.
-- `--keep-list FILE` leaves every occurrence of the listed words (UTF-8, one per line, `#` comments) in the cleaned
-  text, passages included. Entries that matched no marked word are named in the summary.
+- In the cleaned text a removed word becomes spaces, so offsets stay valid. The keep options below leave some
+  marked words in.
 - The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
   keeps that structure.
 - `--threshold P` marks words above this probability. The model's own threshold is 0.3.
@@ -106,6 +101,56 @@ of a listed word, 0 no), `in_passage` (a marked word next to another marked word
 formation on a Russian root).
 
 Speed: about 10 000 words per second on one core; the model loads in 1.5 s and takes about 340 MB of memory.
+
+## Keeping words in the cleaned text
+
+By default the cleaned text loses every marked word. For a word list that is too strict: `бандиташ` is Chechen
+even though its root is Russian. Three options, each off by default, leave some marked words in:
+
+- `--keep-other`: words of kind `other`.
+- `--keep-formations`: Chechen formations on a Russian root: kind `ru`, used alone (not in a passage), count 0 in
+  the Russian reference list.
+- `--keep-list FILE`: every occurrence of the listed words, passages included. The file is UTF-8, one word per
+  line; `#` starts a comment anywhere in a line. Words are compared in normalised form. Entries that matched no
+  marked word are named in the summary, so a typo does not pass silently.
+
+| Word | Example | Marked | In `words.tsv` | Cleaned text by default | Kept by |
+| --- | --- | --- | --- | --- | --- |
+| Native | `нана` | no | no | stays | |
+| Loan the dictionaries list | `машен` | no | no | stays | |
+| Chechen formation on a Russian root | `бандиташ` | `ru` | yes | removed | `--keep-formations`, `--keep-list` |
+| Word identical to Russian, used alone | `маршрутка` | `ru` | yes | removed | `--keep-list` |
+| Russian passage | `не`, `что` | `ru` | yes | removed | `--keep-list` |
+| Word from another language | `валлахӏ` | `other` | yes | removed | `--keep-other`, `--keep-list` |
+
+The options change only the cleaned text. `marked.tsv`, `words.tsv`, `review.tsv` and `unknown.tsv` list the same
+words either way. `words.tsv` lists every marked word, kept or removed, so it is the list to pick pairs from
+(a foreign word and the Chechen word to suggest for it); its `kept` column says how many occurrences stayed, and
+`single + passage - kept` were removed. The summary names how many words and occurrences each option left in; a
+word that several options keep is counted under the first of `--keep-other`, `--keep-formations`, `--keep-list`.
+
+The cleaned text decides what reaches the word list (`main_ce`): ce-corpus-toolkit needs no change and counts
+whatever the cleaned corpus holds. Removing a word loses nothing a hint needs, because `words.tsv` lists every
+marked word, kept or removed. A word the learner script gives a pair becomes hint-only, whatever the cleaned text
+held.
+
+For a word list, use all three and write `words.tsv` in the same run:
+
+```bash
+ce-tagger corpus.json.gz -o cleaned.json.gz --words words.tsv --keep-other --keep-formations --keep-list keep.txt
+```
+
+In Python the same options are parameters of `cleaned()`; `keep_words` holds normalised forms:
+
+```python
+from ce_tagger import normalize_word
+
+result.cleaned(keep_other=True, keep_formations=True, keep_words={normalize_word("маршрутка")})
+```
+
+Known limit: a formation next to any other marked word counts as a passage, so `--keep-formations` does not keep
+it. This holds for two formations side by side (`зекаш урканаш`) and for a formation beside a loan (`Бандиташ
+райцентре бевлира.`). Put the real ones in the keep list.
 
 ## Words the model does not know
 
