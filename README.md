@@ -79,6 +79,8 @@ ones.
 - In the cleaned text a removed word becomes spaces, so offsets stay valid.
 - `--keep-other` leaves marked words of kind `other` in the cleaned text and removes only kind `ru`. The lists
   are the same either way.
+- `--keep-formations` leaves Chechen formations on a Russian root (`бандиташ`: kind `ru`, used alone,
+  `ru_reference` 0) in the cleaned text. Russian passages and words identical to Russian still go.
 - The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
   keeps that structure.
 - `--threshold P` marks words above this probability. The model's own threshold is 0.3.
@@ -97,7 +99,8 @@ results = tagger.tag_many(texts)        # several texts as one job
 
 Each `Token` has `start`, `end` (offsets in the text), `word` (normalised), `p` (probability that the word is not
 Chechen), `marked`, `kind`, `decided_by` (`model` or `ai`), `attested` (2 listed in the dictionaries, 1 a form
-of a listed word, 0 no) and `in_passage` (a marked word next to another marked word).
+of a listed word, 0 no), `in_passage` (a marked word next to another marked word) and `formation` (a Chechen
+formation on a Russian root).
 
 Speed: about 10 000 words per second on one core; the model loads in 1.5 s and takes about 340 MB of memory.
 

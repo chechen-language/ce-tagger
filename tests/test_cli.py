@@ -5,7 +5,7 @@ import gzip
 import json
 
 import pytest
-from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_FORMULA, WITH_LOAN
+from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_FORMATION, WITH_FORMULA, WITH_LOAN
 
 from ce_tagger._cli import main
 
@@ -58,6 +58,17 @@ def test_keep_other_removes_only_russian(tmp_path):
     assert main([str(source), "-o", str(out), "--keep-other"]) == 0
     cleaned = out.read_text(encoding="utf-8")
     assert WITH_FORMULA in cleaned and "райцентре" not in cleaned
+
+
+def test_keep_formations_removes_russian_words_and_passages(tmp_path):
+    source, default, kept = tmp_path / "input.txt", tmp_path / "default.txt", tmp_path / "kept.txt"
+    source.write_text(f"{WITH_FORMATION}\n{WITH_LOAN}\n{RUSSIAN_SPEECH}\n", encoding="utf-8")
+    assert main([str(source), "-o", str(default)]) == 0
+    assert main([str(source), "-o", str(kept), "--keep-formations"]) == 0
+    removed = default.read_text(encoding="utf-8")
+    assert not any(w in removed for w in ("Бандиташ", "райцентре", "начальник"))
+    cleaned = kept.read_text(encoding="utf-8")
+    assert WITH_FORMATION in cleaned and "райцентре" not in cleaned and "начальник" not in cleaned
 
 
 def test_words_counts_single_and_passage_occurrences(tmp_path):

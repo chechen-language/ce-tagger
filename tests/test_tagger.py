@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import CHECHEN, RUSSIAN_SPEECH, WITH_FORMULA, WITH_LOAN
+from conftest import CHECHEN, RUSSIAN_SPEECH, WITH_FORMATION, WITH_FORMULA, WITH_LOAN
 
 from ce_tagger import Tagger, normalize_word
 from ce_tagger.errors import ModelFileError
@@ -60,6 +60,15 @@ def test_loan_from_another_language_gets_its_own_kind(tagger):
     assert marked(result) == ["валлахӏ", "биллахӏ"]
     assert {t.kind for t in result.marked} == {"other"}
     assert "Валлахӏ" not in result.cleaned() and result.cleaned(keep_other=True) == WITH_FORMULA
+
+
+def test_chechen_formation_on_a_russian_root_is_flagged(tagger):
+    result = tagger.tag(f"{WITH_FORMATION} {WITH_LOAN} {RUSSIAN_SPEECH}")
+    assert [t.word for t in result.marked if t.formation] == ["бандиташ"]
+    assert tagger.ru_reference("райцентре") > 0  # identical to Russian, so not a formation
+    assert "Бандиташ" not in result.cleaned()
+    kept = result.cleaned(keep_formations=True)
+    assert "Бандиташ" in kept and "райцентре" not in kept and "начальник" not in kept
 
 
 def test_russian_speech_is_marked_and_the_chechen_around_it_is_not(tagger):

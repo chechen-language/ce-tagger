@@ -189,5 +189,7 @@ class Tagger:
             elif verdict is not None and verdict.chechen:
                 marked, kind, decided_by = False, None, "ai"
             attested = self._scorer.dict.level(word)
-            tokens.append(Token(start, end, word, p, marked, kind, decided_by, attested, inside))  # type: ignore[arg-type]
+            formation = marked and kind == "ru" and not inside and self.ru_reference(word) == 0
+            tokens.append(Token(start, end, word, p, marked, kind, decided_by, attested, inside,  # type: ignore[arg-type]
+                                formation))
         return TagResult(text, tuple(tokens))

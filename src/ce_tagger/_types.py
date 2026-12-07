@@ -22,6 +22,8 @@ class Token:
     dictionaries know the word: 2 listed, 1 a form of a listed word, 0 no. ``decided_by`` is "ai" when the answer
     of a large model replaced the local model's decision. ``in_passage`` is true for a marked word that stands
     next to another marked word: Russian text, not a single foreign word inside a Chechen sentence.
+    ``formation`` is true for a Chechen formation on a Russian root (``бандиташ``): a marked word of kind "ru",
+    not in a passage, that the Russian reference list does not contain.
     """
 
     start: int
@@ -33,6 +35,7 @@ class Token:
     decided_by: DecidedBy
     attested: int
     in_passage: bool
+    formation: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,14 +49,15 @@ class TagResult:
     def marked(self) -> tuple[Token, ...]:
         return tuple(t for t in self.tokens if t.marked)
 
-    def cleaned(self, keep_other: bool = False) -> str:
+    def cleaned(self, keep_other: bool = False, keep_formations: bool = False) -> str:
         """The text with every marked word replaced by spaces; length and offsets stay the same.
 
         With `keep_other`, marked words of kind `other` stay: for a word list that wants `валлахӏ` but not Russian.
+        With `keep_formations`, Chechen formations on a Russian root (`бандиташ`) stay.
         """
         chars = list(self.text)
         for t in self.tokens:
-            if t.marked and not (keep_other and t.kind == "other"):
+            if t.marked and not (keep_other and t.kind == "other") and not (keep_formations and t.formation):
                 chars[t.start:t.end] = " " * (t.end - t.start)
         return "".join(chars)
 

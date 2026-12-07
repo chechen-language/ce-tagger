@@ -4,6 +4,8 @@
 
 - `--keep-other` and `TagResult.cleaned(keep_other=True)`: the cleaned text keeps marked words of kind `other`
   (`валлахӏ`, `къурӏан`) and loses only Russian.
+- `--keep-formations`, `TagResult.cleaned(keep_formations=True)` and `Token.formation`: the cleaned text keeps
+  Chechen formations on a Russian root (`бандиташ`).
 
 ## 0.2.0 (2026-12-04)
 

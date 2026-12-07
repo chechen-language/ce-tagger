@@ -19,6 +19,8 @@ UNKNOWN_RU, UNKNOWN_OTHER, UNKNOWN_CE, UNKNOWN_FORM = "кваркотрон", "�
 CHECHEN = "Машенаш некъа йистехьо гӏоьртина севцира."
 WITH_LOAN = "Шайн эшарца, шайн гӏовгӏанца дӏакхечира уьш райцентре."
 WITH_FORMULA = "Валлахӏ, ва биллахӏ, Васал, хӏокху тӏаьххьарчу деношкахь шун цига хӏотта кхиош ма вац со."
+# A Chechen formation on a Russian root, used alone: no Russian dictionary has "бандиташ".
+WITH_FORMATION = "Бандиташ хьуьнах бевлира."
 RUSSIAN_SPEECH = "Цо элира: «Товарищ начальник, я не знаю, что с ним делать». Машенаш некъа йистехьо гӏоьртина севцира."
 
 
