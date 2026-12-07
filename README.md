@@ -81,6 +81,8 @@ ones.
   are the same either way.
 - `--keep-formations` leaves Chechen formations on a Russian root (`бандиташ`: kind `ru`, used alone,
   `ru_reference` 0) in the cleaned text. Russian passages and words identical to Russian still go.
+- `--keep-list FILE` leaves every occurrence of the listed words (UTF-8, one per line, `#` comments) in the cleaned
+  text, passages included. Entries that matched no marked word are named in the summary.
 - The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
   keeps that structure.
 - `--threshold P` marks words above this probability. The model's own threshold is 0.3.

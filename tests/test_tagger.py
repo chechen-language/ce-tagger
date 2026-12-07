@@ -71,6 +71,12 @@ def test_chechen_formation_on_a_russian_root_is_flagged(tagger):
     assert "Бандиташ" in kept and "райцентре" not in kept and "начальник" not in kept
 
 
+def test_keep_words_stay_in_the_cleaned_text_passages_included(tagger):
+    result = tagger.tag(f"{WITH_LOAN} {RUSSIAN_SPEECH}")
+    kept = result.cleaned(keep_words={"райцентре", "начальник"})
+    assert "райцентре" in kept and "начальник" in kept and "Товарищ" not in kept
+
+
 def test_russian_speech_is_marked_and_the_chechen_around_it_is_not(tagger):
     result = tagger.tag(RUSSIAN_SPEECH)
     assert marked(result) == ["товарищ", "начальник", "я", "не", "знаю", "что", "с", "ним", "делать"]

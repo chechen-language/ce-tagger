@@ -1,6 +1,6 @@
 """Result types of the public API."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, Protocol
 
@@ -49,15 +49,18 @@ class TagResult:
     def marked(self) -> tuple[Token, ...]:
         return tuple(t for t in self.tokens if t.marked)
 
-    def cleaned(self, keep_other: bool = False, keep_formations: bool = False) -> str:
+    def cleaned(self, keep_other: bool = False, keep_formations: bool = False,
+                keep_words: Collection[str] = ()) -> str:
         """The text with every marked word replaced by spaces; length and offsets stay the same.
 
         With `keep_other`, marked words of kind `other` stay: for a word list that wants `валлахӏ` but not Russian.
         With `keep_formations`, Chechen formations on a Russian root (`бандиташ`) stay.
+        Every occurrence of a word in `keep_words` (normalised forms) stays, passages included.
         """
         chars = list(self.text)
         for t in self.tokens:
-            if t.marked and not (keep_other and t.kind == "other") and not (keep_formations and t.formation):
+            if t.marked and not (keep_other and t.kind == "other") and not (keep_formations and t.formation) \
+                    and t.word not in keep_words:
                 chars[t.start:t.end] = " " * (t.end - t.start)
         return "".join(chars)
 

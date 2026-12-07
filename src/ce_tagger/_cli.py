@@ -10,7 +10,7 @@ import time
 from collections import Counter
 from typing import Any
 
-from ce_tagger import AnswerStore, Tagger, __version__
+from ce_tagger import AnswerStore, Tagger, __version__, normalize_word
 from ce_tagger._origin import WORDS_PER_REQUEST
 from ce_tagger.errors import CheckAPIError, CheckError, MissingAIDependencyError, ModelFileError
 
@@ -35,6 +35,9 @@ def _parser() -> argparse.ArgumentParser:
     out.add_argument("--keep-formations", action="store_true",
                      help="leave Chechen formations on a Russian root (бандиташ) in the cleaned text: kind 'ru', "
                      "used alone, not in the Russian reference list")
+    out.add_argument("--keep-list", metavar="FILE",
+                     help="leave every occurrence of these words in the cleaned text, passages included: "
+                     "UTF-8, one word per line, # starts a comment")
     out.add_argument("--marked", metavar="FILE", help="the marked words: probability, kind, who decided, context")
     out.add_argument("--words", metavar="FILE",
                      help="every different marked word: how often it stands alone (single) or beside another "
@@ -70,6 +73,11 @@ def _read(path: str) -> tuple[list[dict[str, Any]], bool]:
     if not isinstance(docs, list) or any(not isinstance(d, dict) or not isinstance(d.get("text"), str) for d in docs):
         raise ValueError('a JSON corpus must be a list of objects with a "text" string')
     return docs, True
+
+
+def _read_keep_list(path: str) -> set[str]:
+    with open(path, encoding="utf-8") as source:
+        return {word for line in source if (word := normalize_word(line.partition("#")[0].strip()))}
 
 
 def _context(text: str, start: int, end: int) -> str:
@@ -115,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
         docs, is_corpus = _read(args.input)
     except (OSError, ValueError) as error:
         raise SystemExit(f"ce-tagger: cannot read {args.input}: {error}") from None
+    try:
+        keep_words = _read_keep_list(args.keep_list) if args.keep_list else set()
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"ce-tagger: cannot read {args.keep_list}: {error}") from None
     answers_path = args.answers or (_DEFAULT_ANSWERS if args.ai else None)
     checker = _checker(args) if args.ai else None
     try:
@@ -179,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
                     example.setdefault(t.word, row[-1])
             else:
                 review.append(row)
-        doc["text"] = result.cleaned(args.keep_other, args.keep_formations)
+        doc["text"] = result.cleaned(args.keep_other, args.keep_formations, keep_words)
     if args.output:
         opener = gzip.open if args.output.endswith(".gz") else open
         with opener(args.output, "wt", encoding="utf-8") as output:
@@ -212,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
     for kind in ("ru", "other"):
         if words[kind]:
             _say(f"most frequent {kind}: " + ", ".join(f"{w} ({c})" for w, c in words[kind].most_common(20)))
+    unmatched = sorted(keep_words - words["ru"].keys() - words["other"].keys())
+    if unmatched:
+        _say("keep list entries that matched no marked word: " + ", ".join(unmatched))
     return 0
 
 

@@ -71,6 +71,19 @@ def test_keep_formations_removes_russian_words_and_passages(tmp_path):
     assert WITH_FORMATION in cleaned and "райцентре" not in cleaned and "начальник" not in cleaned
 
 
+def test_keep_list_keeps_listed_words_and_reports_entries_that_matched_nothing(tmp_path, capsys):
+    source, out, keep = tmp_path / "input.txt", tmp_path / "clean.txt", tmp_path / "keep.txt"
+    source.write_text(f"{WITH_LOAN}\n{RUSSIAN_SPEECH}\n", encoding="utf-8")
+    keep.write_text("# approved loans\nРайцентре\n\nначальник\nмаршрутка\n", encoding="utf-8")
+    assert main([str(source), "-o", str(out), "--keep-list", str(keep)]) == 0
+    cleaned = out.read_text(encoding="utf-8")
+    assert "райцентре" in cleaned and "начальник" in cleaned and "Товарищ" not in cleaned
+    report = capsys.readouterr().err
+    assert "keep list entries that matched no marked word: маршрутка" in report
+    with pytest.raises(SystemExit, match="cannot read"):
+        main([str(source), "--keep-list", str(tmp_path / "missing.txt")])
+
+
 def test_words_counts_single_and_passage_occurrences(tmp_path):
     source, out, marked = tmp_path / "input.txt", tmp_path / "words.tsv", tmp_path / "marked.tsv"
     source.write_text(
