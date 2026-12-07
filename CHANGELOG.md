@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `--keep-other` and `TagResult.cleaned(keep_other=True)`: the cleaned text keeps marked words of kind `other`
+  (`валлахӏ`, `къурӏан`) and loses only Russian.
+
 ## 0.2.0 (2026-12-04)
 
 - `--words`: one row per different marked word with single and passage counts, the count in the Russian reference

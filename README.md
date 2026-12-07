@@ -77,6 +77,8 @@ ones.
   (occurrences beside another marked word: Russian text), `ru_reference` (count in the model's Russian reference
   list; 0 for a Chechen formation such as `урканаш`) and `example` (a single occurrence in context).
 - In the cleaned text a removed word becomes spaces, so offsets stay valid.
+- `--keep-other` leaves marked words of kind `other` in the cleaned text and removes only kind `ru`. The lists
+  are the same either way.
 - The input can also be a `.json` / `.json.gz` corpus: a list of objects with a `text` field. The cleaned corpus
   keeps that structure.
 - `--threshold P` marks words above this probability. The model's own threshold is 0.3.

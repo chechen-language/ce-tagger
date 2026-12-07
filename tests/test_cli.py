@@ -5,7 +5,7 @@ import gzip
 import json
 
 import pytest
-from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_LOAN
+from conftest import CHECHEN, RUSSIAN_SPEECH, UNKNOWN_CE, UNKNOWN_RU, WITH_FORMULA, WITH_LOAN
 
 from ce_tagger._cli import main
 
@@ -50,6 +50,14 @@ def test_corpus_json_keeps_its_structure(tmp_path):
     assert main([str(source), "-o", str(out)]) == 0
     docs = json.loads(out.read_text(encoding="utf-8"))
     assert [d["id"] for d in docs] == [7, 8] and "райцентре" not in docs[0]["text"] and docs[1]["text"] == CHECHEN
+
+
+def test_keep_other_removes_only_russian(tmp_path):
+    source, out = tmp_path / "input.txt", tmp_path / "clean.txt"
+    source.write_text(f"{WITH_FORMULA}\n{WITH_LOAN}\n", encoding="utf-8")
+    assert main([str(source), "-o", str(out), "--keep-other"]) == 0
+    cleaned = out.read_text(encoding="utf-8")
+    assert WITH_FORMULA in cleaned and "райцентре" not in cleaned
 
 
 def test_words_counts_single_and_passage_occurrences(tmp_path):

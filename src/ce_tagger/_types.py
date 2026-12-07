@@ -46,11 +46,14 @@ class TagResult:
     def marked(self) -> tuple[Token, ...]:
         return tuple(t for t in self.tokens if t.marked)
 
-    def cleaned(self) -> str:
-        """The text with every marked word replaced by spaces; length and offsets stay the same."""
+    def cleaned(self, keep_other: bool = False) -> str:
+        """The text with every marked word replaced by spaces; length and offsets stay the same.
+
+        With `keep_other`, marked words of kind `other` stay: for a word list that wants `валлахӏ` but not Russian.
+        """
         chars = list(self.text)
         for t in self.tokens:
-            if t.marked:
+            if t.marked and not (keep_other and t.kind == "other"):
                 chars[t.start:t.end] = " " * (t.end - t.start)
         return "".join(chars)
 

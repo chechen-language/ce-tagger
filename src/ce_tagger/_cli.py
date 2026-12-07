@@ -30,6 +30,8 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("input", help="text file, .json/.json.gz corpus, or - for standard input")
     out = ap.add_argument_group("output files (each option takes a file name and writes that file)")
     out.add_argument("-o", "--output", metavar="FILE", help="the cleaned text: marked words replaced by spaces")
+    out.add_argument("--keep-other", action="store_true",
+                     help="leave marked words of kind 'other' in the cleaned text; the lists still have them")
     out.add_argument("--marked", metavar="FILE", help="the marked words: probability, kind, who decided, context")
     out.add_argument("--words", metavar="FILE",
                      help="every different marked word: how often it stands alone (single) or beside another "
@@ -174,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
                     example.setdefault(t.word, row[-1])
             else:
                 review.append(row)
-        doc["text"] = result.cleaned()
+        doc["text"] = result.cleaned(args.keep_other)
     if args.output:
         opener = gzip.open if args.output.endswith(".gz") else open
         with opener(args.output, "wt", encoding="utf-8") as output:

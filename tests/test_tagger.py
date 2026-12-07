@@ -59,6 +59,7 @@ def test_loan_from_another_language_gets_its_own_kind(tagger):
     result = tagger.tag(WITH_FORMULA)
     assert marked(result) == ["валлахӏ", "биллахӏ"]
     assert {t.kind for t in result.marked} == {"other"}
+    assert "Валлахӏ" not in result.cleaned() and result.cleaned(keep_other=True) == WITH_FORMULA
 
 
 def test_russian_speech_is_marked_and_the_chechen_around_it_is_not(tagger):
